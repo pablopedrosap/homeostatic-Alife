@@ -67,6 +67,15 @@ Pre-registrable predictions:
   industry. "Each joint protects itself and shares its stress" is as natural for a cobot as for a
   legged robot.
 
+## Update (15 Dec 2026): the body layer exists
+
+[`bodylayer/`](../bodylayer/) implements the substrate: motor heating, derating, insulation aging and gear
+fatigue in datasheet units (JAX / PyTorch / NumPy), a drop-in actuator device for MuJoCo Playground,
+which since November 2026 (v1.0) runs on MuJoCo Warp and PyTorch rather than JAX/MJX, blind / aware /
+feeling variants of the SO-101 pick-cube task, a lifetime benchmark, and servo calibration tools.
+Playground ships the SO-101 arm, whose STS3215 servos are the ones planned for calibration, so the same
+servo can be measured on the bench and simulated in the task.
+
 ## Prior art to build on and cite
 
 - Levin 2019, *The computational boundary of a "self"*, Frontiers in Psychology (cognitive light cone).

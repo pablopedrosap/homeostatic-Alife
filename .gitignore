@@ -31,3 +31,4 @@ docs/site/artifact.html
 third_party/
 !docs/media/*.mp4
 !docs/media/*.gif
+MUJOCO_LOG.TXT

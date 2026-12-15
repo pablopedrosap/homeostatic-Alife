@@ -375,6 +375,7 @@ python scripts/build_site.py                    # rebuilds the live demo page
 ## Repository map
 
 ```
+bodylayer/                       motor heat/derating/wear package + Playground integration + lifetime benchmark
 homeostatic_colony/
   dynamics/homeostasis.py        E/T/D update rules and viability
   dynamics/batched_homeostasis*  vectorised E/T/D (numpy / torch) for many parallel envs
@@ -428,13 +429,17 @@ is that the layer adds negligible overhead on top of a GPU simulator such as Isa
 
 ## Roadmap
 
-1. **Go2 v10:** separate *why* the evolved drive helps: add an arm with random but fixed drives
-   (diversity without inheritance), and replicate at GPU scale (`kaggle/`).
-2. **HAB-1 v2 (Ant):** 16–21 seeds per condition, with physics that leave a healthy undamaged baseline.
-3. **HAB-2: predictive self-maintenance.** Does a learned risk signal rise *before* failure?
-4. **HAB-E2v follow-up:** find the mechanism by which self-temperature helps (efference-copy
-   hypothesis vs context-dependent use vs plasticity).
-5. **Hardware:** one commodity quadruped that keeps walking with a disabled motor.
+See [`docs/DIRECTION.md`](docs/DIRECTION.md) for the reasoning.
+
+1. **[`bodylayer/`](bodylayer/) (in progress):** an open package that gives simulated robots motors
+   that heat, derate and wear, in datasheet units, for JAX, PyTorch and MuJoCo Playground (≥ 1.0),
+   plus a lifetime benchmark that keeps one body for a whole shift. Built and tested; first GPU run
+   pending.
+2. **Calibration:** fit the thermal model on Feetech STS3215 servos (the SO-101 arm's) with
+   `bodylayer/tools/`.
+3. **Pre-registered lifetime experiment** on the calibrated model: blind vs aware vs feeling policies.
+4. **Competent actuators:** each motor as a small homeostatic agent with its own setpoint and a
+   shared stress signal; the central policy sets goals, not torques.
 
 ## Citation
 
