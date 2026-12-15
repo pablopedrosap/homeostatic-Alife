@@ -1,0 +1,30 @@
+{
+  "n_train": 600,
+  "n_test": 200,
+  "seconds": 600.0,
+  "epochs": 40,
+  "with_sensor": {
+    "temp_mae_c": 1.562465162460668,
+    "temp_mae_hot_c": 2.4454474883804638,
+    "physics_temp_mae_c": 3.477756039507,
+    "physics_temp_mae_hot_c": 7.718767689488581,
+    "sensor_temp_mae_c": 1.6014067518033495,
+    "sensor_temp_mae_hot_c": 3.0839546578239867,
+    "weak_motor_auc": 0.9608071666895196,
+    "worn_motor_auc": 0.6313565274395955,
+    "strength_mae": 0.04419670198809857,
+    "payload_mae_kg": 0.008470014118557663,
+    "payload_mae_kg_baseline_mean": 0.07682191721666479
+  },
+  "without_sensor": {
+    "temp_mae_c": 5.530872631287553,
+    "temp_mae_hot_c": 7.694674126449831,
+    "physics_temp_mae_c": 6.367946418606725,
+    "physics_temp_mae_hot_c": 12.331008672005945,
+    "weak_motor_auc": 0.9666003930709813,
+    "worn_motor_auc": 0.6303614909159019,
+    "strength_mae": 0.042087229404315106,
+    "payload_mae_kg": 0.007464382539320618,
+    "payload_mae_kg_baseline_mean": 0.07682191721666479
+  }
+}

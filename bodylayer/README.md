@@ -53,11 +53,33 @@ python -m bodylayer.benchmark --env SO101PickCube-Body-aware --checkpoint runs/a
 
 GPU run on Kaggle: [`notebooks/so101_body_gpu.ipynb`](notebooks/so101_body_gpu.ipynb).
 
+## Body sense (v0, simulation only)
+
+`bodylayer.bodysense` learns to read a robot's hidden body from what it already reports. 800 simulated
+SO-101 arms, each a different body (motor thermal constants ±25 % and 120–600 s, a weak motor in 35 % of
+arms, a worn gearbox in 35 %, payload 0–250 g, half starting warm), each doing 10 minutes of random work.
+Inputs are only what an STS3215 arm reports: position, speed, goal, a noisy load reading and, optionally,
+the servo's lagging whole-degree board sensor. A GRU (with the nominal physics estimate as an input)
+trained on 600 arms, tested on 200 unseen ones (`python -m bodylayer.bodysense.run`):
+
+| Hidden state | Body sense | Reference |
+|---|---|---|
+| Winding temperature, with the board sensor | 1.6 °C error (2.4 °C above 50 °C) | sensor alone 1.6 °C (3.1 °C); nominal physics 3.5 °C (7.7 °C) |
+| Winding temperature, no sensor | 5.5 °C (7.7 °C above 50 °C) | nominal physics 6.4 °C (12.3 °C) |
+| Which motor is weak | AUC 0.96 | chance 0.5 |
+| Which gearbox is worn | AUC 0.63 | chance 0.5 |
+| Payload | 8 g error | 77 g (always guess the mean) |
+
+Read with care: one development run, not pre-registered; test bodies come from the same random
+distribution as training; no simple heuristic baseline yet for weak-motor detection; simulation only.
+With the board sensor, the temperature estimate adds little over the sensor itself except when hot.
+
 ## Calibration with real servos
 
 `tools/log_sts3215.py` records temperature, current and load from Feetech STS3215 servos (the SO-101's)
 through the same bus driver as Playground; `tools/fit_sts3215.py` fits the thermal model by output-error
-least squares (robust to the servo's 1 °C sensor). Neither has been run on hardware yet.
+least squares (robust to the servo's 1 °C sensor). Neither has been run on hardware yet. First-day guide:
+[`docs/so101_day1.md`](docs/so101_day1.md).
 
 ## Tests
 
