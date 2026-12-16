@@ -58,6 +58,27 @@ the servo's own sensor. Then:
 python tools/fit_sts3215.py day1.csv --id 3 --stall-current <raw value from a 2-second blocked-horn test>
 ```
 
+## 6. Gripper squeeze test (checks the v0 simulation finding)
+
+In simulation, every trained pick-cube policy kept the gripper at full torque 99.8 % of the time: it
+commands the jaw past the cube's width. This test asks what that costs a real STS3215.
+
+1. Close the gripper on a cube or a wooden block by hand, with the torque off.
+2. Run the squeeze for 15 minutes on and 10 minutes off. The logger stops it at 65 °C and waits for the
+   servo to cool by 10 °C before loading again:
+
+```bash
+python tools/log_sts3215.py --port <port> --ids 6 --goal-offset -100 --load-min 15 --rest-min 10 \
+    --minutes 50 --out squeeze.csv
+```
+
+Check the sign of the offset first: −100 raw steps must mean "more closed" on your arm. If the jaw opens,
+use +100. The log shows how hot a gripper gets when held the way the simulated policies hold it, and it
+is also calibration data for the gripper servo.
+
+Playground's real-arm deployment uses the **vision** version of the task, which needs a USB wrist camera
+on the SO-101's camera mount.
+
 ## Not yet verified on hardware
 
 The logger's register names (`present_temperature`, `present_current`, `present_load`) follow rustypot's

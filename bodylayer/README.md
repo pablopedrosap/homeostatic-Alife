@@ -95,13 +95,16 @@ trained on 600 arms, tested on 200 unseen ones (`python -m bodylayer.bodysense.r
 |---|---|---|
 | Winding temperature, with the board sensor | 1.6 °C error (2.4 °C above 50 °C) | sensor alone 1.6 °C (3.1 °C); nominal physics 3.5 °C (7.7 °C) |
 | Winding temperature, no sensor | 5.5 °C (7.7 °C above 50 °C) | nominal physics 6.4 °C (12.3 °C) |
-| Which motor is weak | AUC 0.96 | chance 0.5 |
-| Which gearbox is worn | AUC 0.63 | chance 0.5 |
+| Which motor is weak | AUC 0.96 | chance 0.5; best one-line rule (peak load) 0.74 |
+| Which gearbox is worn | AUC 0.63 | chance 0.5; one-line rule (load pushing with the motion) **0.70** |
 | Payload | 8 g error | 77 g (always guess the mean) |
 
 Read with care: one development run, not pre-registered; test bodies come from the same random
-distribution as training; no simple heuristic baseline yet for weak-motor detection; simulation only.
-With the board sensor, the temperature estimate adds little over the sensor itself except when hot.
+distribution as training; simulation only. With the board sensor, the temperature estimate adds little
+over the sensor itself except when hot. The rules (`python -m bodylayer.bodysense.baselines`) show:
+- **Weak motors:** the network is clearly better than a simple rule (0.96 vs 0.74).
+- **Worn gearboxes:** the network is worse than a simple rule (0.63 vs 0.70). The friction rule's sign
+  was corrected after its first result (0.30), so its 0.70 is post hoc.
 
 ## Calibration with real servos
 

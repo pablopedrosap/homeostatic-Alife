@@ -1,0 +1,13 @@
+{
+  "weak_motor_auc": {
+    "rule_peak_load": 0.7399218428630193,
+    "rule_stall_ratio": 0.5165455459573106,
+    "network_with_sensor": 0.9608071666895196,
+    "network_without_sensor": 0.9666003930709813
+  },
+  "worn_motor_auc": {
+    "rule_friction_sign": 0.7048019292002248,
+    "network_with_sensor": 0.6313565274395955,
+    "network_without_sensor": 0.6303614909159019
+  }
+}
