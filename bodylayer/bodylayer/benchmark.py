@@ -8,8 +8,8 @@ pays for it in later episodes.
     python -m bodylayer.benchmark --env SO101PickCube-Body-aware --checkpoint runs/aware/model_499.pt \
         --minutes 30 --nworld 256 --out shift_aware.json
 
-Score: task reward per world over the shift, with any feeling term weighted 0 so that all variants are
-scored on the same task reward. Body: hottest motor, time spent derated, insulation life used.
+Score: task reward per world over the shift, with any cost term (feeling, effort, strain) weighted 0 so
+that all variants are scored on the same task reward. Body: hottest motor, time spent derated, insulation life used.
 """
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ def run_shift(env_id: str, checkpoint: str | None, minutes: float, nworld: int, 
     cfg = entry.runner_cfg
     cfg.nworld = nworld
     overrides = {"reset_mode": "persist"}
-    if env_id.endswith("-feeling"):
-        overrides["feeling_weight"] = 0.0                      # score everyone on the task reward only
+    if env_id.split("-")[-1] in bp.COST_VARIANTS:
+        overrides["cost_weight"] = 0.0                         # score everyone on the task reward only
     raw = entry.env_builder(nworld=nworld, device=device, **overrides)
     env = vecenv_wrapper.RslRlVecEnvWrapper(raw, clip_actions=cfg.clip_actions, cfg=cfg.vecenv_wrapper_cfg)
     if checkpoint is None:
@@ -57,6 +57,7 @@ def run_shift(env_id: str, checkpoint: str | None, minutes: float, nworld: int, 
     derated = torch.zeros(nworld, device=device)
     hottest = torch.zeros(nworld, device=device)
     episodes = torch.zeros(nworld, device=device)
+    effort = torch.zeros(nworld, device=device)
     obs = env.get_observations()
     t0 = time.time()
     with torch.inference_mode():
@@ -66,6 +67,7 @@ def run_shift(env_id: str, checkpoint: str | None, minutes: float, nworld: int, 
             episodes += dones.reshape(-1).float()
             lim = A.torque_limit(body_dev.body, body_dev.params)
             derated += (lim < 0.999 * tau_peak).float().mean(dim=-1).to(derated.dtype) * dt
+            effort += body_dev._effort.mean(dim=-1).to(effort.dtype) / steps   # noqa: SLF001
             hottest = torch.maximum(hottest, body_dev.body.temp.max(dim=-1).values.to(hottest.dtype))
     b = body_dev.body
     per_world = {
@@ -74,6 +76,7 @@ def run_shift(env_id: str, checkpoint: str | None, minutes: float, nworld: int, 
         "hottest_motor_c": hottest.cpu().tolist(),
         "derated_motor_seconds": derated.cpu().tolist(),
         "insulation_used": b.insulation_used.sum(dim=-1).cpu().tolist(),
+        "mean_effort": effort.cpu().tolist(),
         "final_temperature_c": b.temp.cpu().tolist(),
     }
     summary = {k: float(np.mean(v)) for k, v in per_world.items() if k != "final_temperature_c"}

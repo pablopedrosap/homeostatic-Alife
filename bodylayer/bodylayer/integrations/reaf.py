@@ -15,7 +15,9 @@ How it works, per physics substep:
     motor's temperature, insulation aging and gear wear.
 
 Extra measurements (add the names to `body_measurements`): "motor_temperature", "torque_limit",
-"life_left", "insulation_used", "gear_used". They are batched over worlds, like every reaf measurement.
+"life_left", "insulation_used", "gear_used", and "motor_effort" ((applied torque / peak torque)^2 at the
+last physics substep, the quantity that heats a motor). They are batched over worlds, like every reaf
+measurement.
 
 Resets: by default the body PERSISTS across episode resets (`reset_mode="persist"`). An episode ending
 does not cool a motor or undo its wear, and that is the point of a lifetime benchmark. Use "ambient" (cool
@@ -35,7 +37,8 @@ from reaf.simulation.torch import ActuatorDevice
 
 from bodylayer import actuator as A
 
-BODY_MEASUREMENTS = ("motor_temperature", "torque_limit", "life_left", "insulation_used", "gear_used")
+BODY_MEASUREMENTS = ("motor_temperature", "torque_limit", "life_left", "insulation_used", "gear_used",
+                     "motor_effort")
 
 
 def _stack_params(params: A.ActuatorParams | Sequence[A.ActuatorParams], n: int, device, dtype) -> A.ActuatorParams:
@@ -102,6 +105,7 @@ class BodyActuatorDevice(ActuatorDevice):
         self.params = _stack_params(self._body_cfg, n, dev, dtype)
         self._nworld = simulator.nworld
         self.body = A.init_like(torch.zeros((self._nworld, n), device=dev, dtype=dtype), self.params)
+        self._effort = torch.zeros((self._nworld, n), device=dev, dtype=dtype)
 
     def _fresh(self, keep_wear: bool, temp=None) -> A.ActuatorState:
         new = A.init_like(torch.zeros_like(self.body.temp), self.params, temp=temp)
@@ -148,6 +152,7 @@ class BodyActuatorDevice(ActuatorDevice):
         force = simulator.data.actuator_force[:, self._out_ids]
         qd = simulator.data.qvel[:, self._joint_qvel_ids]
         self.body = A.update(self.body, force, qd, self._dt, self.params)
+        self._effort = (force.to(self._effort.dtype) / self.params.thermal.tau_peak) ** 2
 
     # ---- measurements ----------------------------------------------------------------------------
     def substep_measurements_spec(self) -> Mapping[str, specs.Array]:
@@ -163,7 +168,8 @@ class BodyActuatorDevice(ActuatorDevice):
                "torque_limit": lambda: A.torque_limit(self.body, self.params),
                "life_left": lambda: A.life_left(self.body),
                "insulation_used": lambda: self.body.insulation_used,
-               "gear_used": lambda: self.body.gear_used}
+               "gear_used": lambda: self.body.gear_used,
+               "motor_effort": lambda: self._effort}
         for k in self._body_measurements:
             out[f"{self._name}/{k}"] = get[k]()
         return out

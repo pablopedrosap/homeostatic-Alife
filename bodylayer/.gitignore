@@ -1,2 +1,6 @@
 results/**/*.pt
 results/*.log
+results/**/*.zip
+results/**/*.log
+results/**/events.out.tfevents.*
+results/**/MUJOCO_LOG.TXT

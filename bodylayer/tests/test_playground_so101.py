@@ -22,6 +22,29 @@ def test_variants_add_the_right_terms():
         sees = "motor_temperature" in cfg.observation_adapter["policy"].terms
         assert sees == (v != "blind")
         assert ("heat_discomfort" in cfg.task_layer.rewards) == (v == "feeling")
+        assert ("effort" in cfg.task_layer.rewards) == (v == "effort")
+        assert ("strain" in cfg.task_layer.rewards) == (v == "strain")
+
+
+def test_effort_and_strain_costs():
+    feats = {"robot/motor_effort": torch.tensor([[0.25, 1.0, 0, 0, 0, 0]]),
+             "robot/motor_temperature": torch.tensor([[30.0, 70.0, 25, 25, 25, 25]])}
+    assert torch.allclose(bp.reward_effort(feats, "robot/motor_effort"), torch.tensor([-1.25]))
+    s = bp.reward_strain(feats, "robot/motor_effort", "robot/motor_temperature", setpoint=45.0, t_cutoff=70.0)
+    assert torch.allclose(s, torch.tensor([-1.0]))               # the cool motor's effort does not hurt
+
+
+def test_effort_measurement_is_applied_torque_squared():
+    cfg, env = build("strain")
+    env.reset()
+    dev = next(d for d in env.device_layer.devices if d.name == "robot")
+    for _ in range(5):
+        env.step({k: torch.ones(tuple(s.shape)) for k, s in env.action_spec().items()})
+    force = env.simulator.data.actuator_force[:, dev._out_ids] if hasattr(env, "simulator") else None
+    eff = dev._effort
+    assert bool(((eff >= 0) & (eff <= 1.0 + 1e-6)).all()) and float(eff.max()) > 0.05
+    if force is not None:
+        assert torch.allclose(eff, (force.to(eff.dtype) / dev.params.thermal.tau_peak) ** 2, atol=1e-5)
 
 
 def test_feeling_variant_steps_and_reports_body():

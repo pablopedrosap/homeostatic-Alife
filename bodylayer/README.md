@@ -49,9 +49,38 @@ python -m bodylayer.benchmark --env SO101PickCube-Body-aware --checkpoint runs/a
 |---|---|---|
 | `blind` | heat, derate, wear | is not told |
 | `aware` | same | observes motor temperatures |
-| `feeling` | same | observes them and is rewarded for keeping them below a setpoint |
+| `feeling` | same | observes them and is penalised for temperature above a setpoint |
+| `effort` | same | observes them and pays the usual effort cost, Σ(τ/τ_peak)² |
+| `strain` | same | observes them and pays the effort cost only when a motor is hot (0 at 45 °C, full at cutoff) |
 
-GPU run on Kaggle: [`notebooks/so101_body_gpu.ipynb`](notebooks/so101_body_gpu.ipynb).
+### First GPU run (v0, engineering run, not pre-registered)
+
+[`notebooks/so101_body_gpu.ipynb`](notebooks/so101_body_gpu.ipynb) on a Kaggle T4. It trained
+`blind`, `aware` and `feeling` with 3 seeds each (4096 worlds, 600 iterations). Each policy then ran a
+30-minute shift in 256 worlds, one body per world. Results are in
+[`results/so101_gpu/`](results/so101_gpu/).
+
+| | Task reward (30 min) | Hottest motor | Time derated |
+|---|---|---|---|
+| `blind` (3 seeds) | 15,727 | 68.3 °C | 97 % |
+| `aware` | 15,166 | 68.3 °C | 97 % |
+| `feeling` | 14,935 | 68.3 °C | 96 % |
+| zero action | 204 | 33.2 °C | 0 % |
+
+- **Every policy solved the task** (98–100 % success in training), and every motor of every policy
+  settled at 68.3 °C. That is the model's steady state for a motor asking for more torque than it may
+  give.
+- **On a CPU check, one policy saturated torque 46–100 % of the time on every joint** (the gripper
+  99.8 %). Playground's SO-101 servos are very stiff (about 250 N·m/rad), so 0.7° of tracking error
+  already means full torque.
+- **A penalty on temperature (`feeling`) barely changed this.** PPO's discount looks about 2 s ahead,
+  and a motor heats over minutes.
+
+[BL-1](../docs/prereg/BL1_so101_cost_signals.md) (pre-registered) tests penalties on the action that
+heats instead: `effort` and `strain`.
+
+Caveat: the STS3215 constants are placeholders, so these temperatures are not predictions for a real
+arm.
 
 ## Body sense (v0, simulation only)
 
